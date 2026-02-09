@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NUTECH AI Assistant</title>
+    
+    <!-- 1. Tailwind CSS (Styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React & ReactDOM (The Engine) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- 3. Babel (To understand JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Custom Styles -->
+    <style>
+        /* Hide scrollbar for chrome/safari/opera */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .scrollbar-hide {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        
+        .animate-bounce-delay-1 { animation-delay: -0.15s; }
+        .animate-bounce-delay-2 { animation-delay: -0.3s; }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <!-- The React App Mount Point -->
+    <div id="root"></div>
+
+    <!-- The React Application Code -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS (Inline SVGs) ---
+        const Icons = {
+            Send: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>,
+            Bot: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2 2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="m8 6 4-4 4 4"/><circle cx="12" cy="14" r="8"/><path d="M12 14v4"/><path d="M12 18h4"/><path d="M12 18H8"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+            Loader: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>,
+            GraduationCap: () => <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
+            Trash2: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+            Phone: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
+            Globe: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+            MapPin: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        };
+
+        // --- HELPER: TEXT FORMATTER ---
+        function formatMessage(text) {
+            if (!text) return null;
+
+            // 1. URLs (simple regex for http/https/www)
+            // 2. Phone Numbers (051-xxxxxxx or similar)
+            // 3. Email Addresses
+
+            const urlRegex = /(https?:\/\/[^\s]+)|(www\.[^\s]+)/g;
+            const phoneRegex = /(\+92|0)?\s?3[0-9]{2}\s?[0-9]{7}|(051-?[0-9]{7})/g;
+            const emailRegex = /([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+)/g;
+
+            // Split by newlines first to handle paragraphs
+            return text.split('\n').map((line, lineIdx) => {
+                if (!line) return <br key={lineIdx} />;
+                
+                // We need to parse each line for multiple entities
+                // A robust way uses a library, but here we can try a simple split/match approach
+                // or just React dangerouslySetInnerHTML but that is unsafe.
+                // Let's use a tokenizing approach for safety.
+
+                const parts = [];
+                let remaining = line;
+
+                // This is a simplified parser. For production, consider using 'react-linkify' or similar.
+                // We will just do a simple replacement for now using regex to find match indices is complex in JS without 'matchAll'
+                // Let's use a simpler heuristic: match and replace with unique placeholders, then swap back.
+                
+                // Better approach for this single-file setup:
+                // Construct an array of tokens {type: 'text'|'link'|'phone'|'email', value: ''}
+                
+                // Helper to tokenize a string by regex
+                const tokenize = (str, regex, type) => {
+                    const result = [];
+                    let lastIndex = 0;
+                    str.replace(regex, (match, ...args) => {
+                        const offset = args[args.length - 2];
+                        if (offset > lastIndex) {
+                            result.push({ type: 'text', value: str.slice(lastIndex, offset) });
+                        }
+                        
+                        let href = match;
+                        if (type === 'url' && !match.startsWith('http')) href = 'http://' + match;
+                        if (type === 'phone') href = 'tel:' + match.replace(/\s/g, '');
+                        if (type === 'email') href = 'mailto:' + match;
+
+                        result.push({ type, value: match, href });
+                        lastIndex = offset + match.length;
+                        return match;
+                    });
+                    if (lastIndex < str.length) {
+                        result.push({ type: 'text', value: str.slice(lastIndex) });
+                    }
+                    return result;
+                };
+                
+                // Process order: URL -> Email -> Phone
+                // (Very basic implementation, might overlap but acceptable for this demo)
+                
+                // Let's rely on a simpler "split by space" for basic linkification if line is short
+                // Or just use a trusted regex replacer that returns JSX arrays.
+                
+                const words = line.split(' ');
+                
+                return (
+                    <span key={lineIdx} className="block mb-1">
+                        {words.map((word, wIdx) => {
+                            // Check URL
+                            if (word.match(urlRegex)) {
+                                const href = word.startsWith('http') ? word : `https://${word}`;
+                                return <a key={wIdx} href={href} target="_blank" className="text-emerald-200 underline hover:text-white transition-colors">{word} </a>;
+                            }
+                            // Check Email
+                            if (word.match(emailRegex)) {
+                                return <a key={wIdx} href={`mailto:${word}`} className="text-emerald-200 underline hover:text-white transition-colors">{word} </a>;
+                            }
+                            // Check Phone (basic)
+                            if (word.match(/051-?[0-9]{7}/)) { // Specific for NUTECH landlines
+                               return <a key={wIdx} href={`tel:${word}`} className="text-emerald-200 underline hover:text-white transition-colors">{word} </a>;
+                            }
+
+                            return <span key={wIdx}>{word} </span>;
+                        })}
+                    </span>
+                );
+            });
+        }
+
+        function App() {
+            const [messages, setMessages] = useState([
+                {
+                    id: 1,
+                    sender: 'bot',
+                    text: "As-salamu alaykum! I am the NUTECH AI Assistant. \n\nI can help you with Admissions, Fee Structures, Academic Programs, and more. \n\nOfficial Website: nutech.edu.pk \nAdmission Office: 051-5463983"
+                }
+            ]);
+            const [input, setInput] = useState('');
+            const [isLoading, setIsLoading] = useState(false);
+            const messagesEndRef = useRef(null);
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(() => {
+                scrollToBottom();
+            }, [messages]);
+
+            const clearChat = () => {
+                setMessages([{
+                    id: Date.now(),
+                    sender: 'bot',
+                    text: "Chat cleared. How can I help you now?"
+                }]);
+            };
+
+            const handleSend = async (textToSend = input) => {
+                if (!textToSend.trim()) return;
+
+                const userMessage = { id: Date.now(), sender: 'user', text: textToSend };
+                setMessages(prev => [...prev, userMessage]);
+                setInput('');
+                setIsLoading(true);
+
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: textToSend }),
+                    });
+
+                    if (!response.ok) throw new Error('Network response was not ok');
+
+                    const data = await response.json();
+                    setMessages(prev => [...prev, { 
+                        id: Date.now() + 1, 
+                        sender: 'bot', 
+                        text: data.response 
+                    }]);
+
+                } catch (error) {
+                    setMessages(prev => [...prev, { 
+                        id: Date.now() + 1, 
+                        sender: 'bot', 
+                        text: "⚠️ Connection Error: Ensure backend is running.\n\nCMD: uvicorn main:app --reload" 
+                    }]);
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            return (
+                <div className="flex flex-col h-screen bg-slate-50 font-sans text-slate-800">
+                    
+                    {/* PROFESSIONAL HEADER */}
+                    <header className="bg-gradient-to-r from-emerald-900 to-slate-900 text-white p-4 shadow-xl z-20">
+                        <div className="max-w-4xl mx-auto flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/10 p-2.5 rounded-xl backdrop-blur-md shadow-inner border border-white/10">
+                                    <Icons.GraduationCap />
+                                </div>
+                                <div>
+                                    <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow-sm">NUTECH AI</h1>
+                                    <div className="flex items-center gap-2 mt-0.5">
+                                        <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.6)]"></span>
+                                        <p className="text-xs text-emerald-100 font-medium tracking-wide">UNIVERSITY FOR INDUSTRY</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-4">
+                                <button onClick={clearChat} className="p-2 hover:bg-white/10 rounded-full transition-colors text-emerald-100 hover:text-white" title="Clear Chat">
+                                    <Icons.Trash2 />
+                                </button>
+                                <div className="hidden md:flex gap-6 text-sm font-medium text-emerald-100/80 border-l border-white/10 pl-6 my-1">
+                                    <a href="https://nutech.edu.pk" target="_blank" className="flex items-center gap-2 hover:text-white transition-colors">
+                                        <Icons.Globe /> nutech.edu.pk
+                                    </a>
+                                    <a href="tel:0515463983" className="flex items-center gap-2 hover:text-white transition-colors">
+                                        <Icons.Phone /> 051-5463983
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* CHAT AREA */}
+                    <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-slate-100 scroll-smooth">
+                        <div className="max-w-3xl mx-auto space-y-6">
+                            
+                            {messages.map((msg) => (
+                                <div 
+                                    key={msg.id} 
+                                    className={`flex items-end gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : ''}`}
+                                >
+                                    {/* Avatar */}
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
+                                        msg.sender === 'user' ? 'bg-indigo-600' : 'bg-emerald-800'
+                                    } text-white`}>
+                                        {msg.sender === 'user' ? <Icons.User /> : <Icons.Bot />}
+                                    </div>
+
+                                    {/* Message Bubble */}
+                                    <div className={`px-5 py-3.5 rounded-2xl shadow-sm max-w-[85%] leading-relaxed text-[15px] ${
+                                        msg.sender === 'user' 
+                                            ? 'bg-indigo-600 text-white rounded-br-none' 
+                                            : 'bg-white border border-slate-200 text-slate-700 rounded-bl-none'
+                                    }`}>
+                                        {msg.sender === 'user' 
+                                            ? msg.text 
+                                            : (
+                                                // Custom Rendering for Bot to allow links
+                                                <div>
+                                                    {formatMessage(msg.text)}
+                                                </div>
+                                            )
+                                        }
+                                    </div>
+                                </div>
+                            ))}
+
+                            {isLoading && (
+                                <div className="flex items-end gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-emerald-800 flex items-center justify-center text-white shrink-0">
+                                        <Icons.Bot />
+                                    </div>
+                                    <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-none border border-slate-200 shadow-sm">
+                                        <div className="flex gap-1.5">
+                                            <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-bounce"></span>
+                                            <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-bounce animate-bounce-delay-1"></span>
+                                            <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-bounce animate-bounce-delay-2"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            <div ref={messagesEndRef} />
+                        </div>
+                    </main>
+
+                    {/* FOOTER INPUT */}
+                    <footer className="bg-white border-t border-slate-200 p-4 relative z-20">
+                        <div className="max-w-3xl mx-auto">
+                            <div className="relative flex items-center">
+                                <input
+                                    type="text"
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                                    placeholder="Type your question here..."
+                                    className="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-full py-3.5 pl-5 pr-14 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all shadow-sm"
+                                    disabled={isLoading}
+                                    autoFocus
+                                />
+                                <button
+                                    onClick={() => handleSend()}
+                                    disabled={isLoading || !input.trim()}
+                                    className="absolute right-2 p-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-full disabled:opacity-50 disabled:grayscale transition-all shadow-md hover:shadow-lg active:scale-95 flex items-center justify-center"
+                                >
+                                    {isLoading ? <Icons.Loader /> : <Icons.Send />}
+                                </button>
+                            </div>
+                            <div className="text-center mt-3">
+                                <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
+                                    Powered by Gemini 2.0 Flash • NUTECH
+                                </p>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
